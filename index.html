@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>일본어 발음의 기초 단어 시험 (손글씨 버전)</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: #f0f4f8;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    touch-action: none; /* 화면 스크롤 방지 */
+  }
+  .app-container {
+    background: white;
+    padding: 20px;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    text-align: center;
+    width: 95%;
+    max-width: 500px;
+  }
+  h1 { color: #333; font-size: 1.4rem; margin-bottom: 5px; }
+  p.subtitle { color: #666; margin-bottom: 15px; font-size: 0.9rem; }
+  #score-board { font-size: 1.1rem; font-weight: bold; color: #4CAF50; margin-bottom: 15px; }
+  #question { font-size: 2.2rem; margin: 10px 0; font-weight: 800; color: #1a73e8; }
+  
+  /* 그림 그리는 도화지(캔버스) 스타일 */
+  canvas {
+    border: 2px dashed #ccc;
+    border-radius: 10px;
+    background-color: #fafafa;
+    cursor: crosshair;
+    margin-bottom: 10px;
+  }
+  
+  .btn-group { display: flex; gap: 10px; justify-content: center; margin-bottom: 15px; }
+  button {
+    color: white; border: none; padding: 12px 20px; font-size: 1rem;
+    border-radius: 8px; cursor: pointer; font-weight: bold; flex: 1;
+    transition: background-color 0.2s;
+  }
+  .btn-clear { background-color: #757575; }
+  .btn-show { background-color: #1a73e8; }
+  .btn-correct { background-color: #4CAF50; display: none; }
+  .btn-incorrect { background-color: #f44336; display: none; }
+  
+  #answer-display {
+    font-size: 2rem; color: #d32f2f; font-weight: bold; min-height: 40px; margin-bottom: 10px; display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <h1>📝 일본어 손글씨 단어장</h1>
+  <p class="subtitle">뜻을 보고 빈칸에 직접 일본어를 적어보세요.</p>
+  
+  <div id="score-board">맞춘 개수: <span id="score">0</span> / <span id="total">0</span></div>
+  <div id="question">준비 중...</div>
+  
+  <canvas id="drawing-pad" width="300" height="150"></canvas>
+  
+  <div class="btn-group">
+    <button class="btn-clear" onclick="clearCanvas()">지우기</button>
+    <button id="btn-show-answer" class="btn-show" onclick="showAnswer()">정답 보기</button>
+  </div>
+
+  <div id="answer-display"></div>
+
+  <div id="eval-btns" class="btn-group">
+    <button class="btn-correct" onclick="gradeAnswer(true)">⭕ 맞았음</button>
+    <button class="btn-incorrect" onclick="gradeAnswer(false)">❌ 틀렸음</button>
+  </div>
+</div>
+
+<script>
+  // 제공된 자료 기반 단어 데이터베이스
+  const vocabList = [
+    { meaning: "금", word: "きん" }, { meaning: "은", word: "ぎん" },
+    { meaning: "딸기", word: "いちご" }, { meaning: "가족", word: "かぞく" },
+    { meaning: "코끼리", word: "ぞう" }, { meaning: "바람", word: "かぜ" },
+    { meaning: "코피", word: "はなぢ" }, { meaning: "창문", word: "まど" },
+    { meaning: "장미", word: "ばら" }, { meaning: "돼지", word: "ぶた" },
+    { meaning: "모자", word: "ぼうし" }, { meaning: "민들레", word: "たんぽぽ" },
+    { meaning: "산책", word: "さんぽ" }, { meaning: "학교", word: "がっこう" }, 
+    { meaning: "일기", word: "にっき" }, { meaning: "4일", word: "よっか" }, 
+    { meaning: "악기", word: "がっき" }, { meaning: "1층", word: "いっかい" }, 
+    { meaning: "잡지", word: "ざっし" }, { meaning: "결석", word: "けっせき" }, 
+    { meaning: "같이 (함께)", word: "いっしょに" }, { meaning: "한 살", word: "いっさい" }, 
+    { meaning: "우표", word: "きって" }, { meaning: "낫토", word: "なっとう" }, 
+    { meaning: "남편", word: "おっと" }, { meaning: "가득 (한 잔)", word: "いっぱい" }, 
+    { meaning: "표 (티켓)", word: "きっぷ" }, { meaning: "할머니", word: "おばあさん" }, 
+    { meaning: "할아버지", word: "おじいさん" }, { meaning: "어머니", word: "おかあさん" }, 
+    { meaning: "언니", word: "おねえさん" }, { meaning: "선생님", word: "せんせい" }, 
+    { meaning: "고등학교", word: "こうこう" }, { meaning: "교실", word: "きょうしつ" }, 
+    { meaning: "영화", word: "えいが" }, { meaning: "우유", word: "ぎゅうにゅう" }, 
+    { meaning: "숫자 10", word: "じゅう" }, { meaning: "멀다", word: "とおい" }, 
+    { meaning: "많다", word: "おおい" }, { meaning: "차 (티)", word: "おちゃ" }, 
+    { meaning: "야구", word: "やきゅう" }, { meaning: "취미", word: "しゅみ" }, 
+    { meaning: "사전", word: "じしょ" }, { meaning: "의사", word: "いしゃ" }, 
+    { meaning: "요리", word: "りょうり" }, { meaning: "중국", word: "ちゅうごく" }, 
+    { meaning: "사진", word: "しゃしん" }
+  ];
+
+  let currentWord = {};
+  let score = 0;
+  let attempts = 0;
+
+  // HTML 요소 가져오기
+  const questionEl = document.getElementById('question');
+  const answerDisplay = document.getElementById('answer-display');
+  const scoreEl = document.getElementById('score');
+  const totalEl = document.getElementById('total');
+  const btnShowAnswer = document.getElementById('btn-show-answer');
+  
+  // 캔버스(스케치북) 세팅
+  const canvas = document.getElementById('drawing-pad');
+  const ctx = canvas.getContext('2d');
+  let isDrawing = false;
+
+  // 아이폰/아이패드 터치 및 마우스 이벤트 연결
+  canvas.addEventListener('mousedown', startDrawing);
+  canvas.addEventListener('mousemove', draw);
+  canvas.addEventListener('mouseup', stopDrawing);
+  canvas.addEventListener('mouseout', stopDrawing);
+  
+  canvas.addEventListener('touchstart', handleTouchStart, {passive: false});
+  canvas.addEventListener('touchmove', handleTouchMove, {passive: false});
+  canvas.addEventListener('touchend', stopDrawing);
+
+  function startDrawing(e) {
+    isDrawing = true;
+    draw(e);
+  }
+
+  function handleTouchStart(e) {
+    e.preventDefault(); // 화면 스크롤 방지
+    const touch = e.touches[0];
+    const mouseEvent = new MouseEvent("mousedown", {
+      clientX: touch.clientX, clientY: touch.clientY
+    });
+    canvas.dispatchEvent(mouseEvent);
+  }
+
+  function handleTouchMove(e) {
+    e.preventDefault();
+    const touch = e.touches[0];
+    const mouseEvent = new MouseEvent("mousemove", {
+      clientX: touch.clientX, clientY: touch.clientY
+    });
+    canvas.dispatchEvent(mouseEvent);
+  }
+
+  function draw(e) {
+    if (!isDrawing) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#333';
+
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+  }
+
+  function stopDrawing() {
+    isDrawing = false;
+    ctx.beginPath();
+  }
+
+  function clearCanvas() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function nextQuestion() {
+    const randomIndex = Math.floor(Math.random() * vocabList.length);
+    currentWord = vocabList[randomIndex];
+    
+    questionEl.innerText = currentWord.meaning;
+    answerDisplay.style.display = 'none';
+    btnShowAnswer.style.display = 'block';
+    
+    // 버튼 숨기기 및 캔버스 초기화
+    document.querySelector('.btn-correct').style.display = 'none';
+    document.querySelector('.btn-incorrect').style.display = 'none';
+    clearCanvas();
+  }
+
+  function showAnswer() {
+    answerDisplay.innerText = currentWord.word;
+    answerDisplay.style.display = 'block';
+    btnShowAnswer.style.display = 'none';
+    
+    // 채점 버튼 표시
+    document.querySelector('.btn-correct').style.display = 'block';
+    document.querySelector('.btn-incorrect').style.display = 'block';
+  }
+
+  function gradeAnswer(isCorrect) {
+    attempts++;
+    totalEl.innerText = attempts;
+    
+    if(isCorrect) {
+      score++;
+      scoreEl.innerText = score;
+    }
+    nextQuestion();
+  }
+
+  // 앱 시작
+  nextQuestion();
+</script>
+
+</body>
+</html>
