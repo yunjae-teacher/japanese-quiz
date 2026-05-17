@@ -79,7 +79,7 @@
 </div>
 
 <script>
-  // 제공된 자료 기반 단어 데이터베이스
+  // 제공된 자료 기반 단어 데이터베이스 (영원, 아니요 추가 완료!)
   const vocabList = [
     { meaning: "금", word: "きん" }, { meaning: "은", word: "ぎん" },
     { meaning: "딸기", word: "いちご" }, { meaning: "가족", word: "かぞく" },
@@ -100,11 +100,12 @@
     { meaning: "고등학교", word: "こうこう" }, { meaning: "교실", word: "きょうしつ" }, 
     { meaning: "영화", word: "えいが" }, { meaning: "우유", word: "ぎゅうにゅう" }, 
     { meaning: "숫자 10", word: "じゅう" }, { meaning: "멀다", word: "とおい" }, 
-    { meaning: "많다", word: "おおい" }, { meaning: "차 (티)", word: "おちゃ" }, 
-    { meaning: "야구", word: "やきゅう" }, { meaning: "취미", word: "しゅみ" }, 
-    { meaning: "사전", word: "じしょ" }, { meaning: "의사", word: "いしゃ" }, 
-    { meaning: "요리", word: "りょうり" }, { meaning: "중국", word: "ちゅうごく" }, 
-    { meaning: "사진", word: "しゃしん" }
+    { meaning: "많다", word: "おおい" }, 
+    { meaning: "영원", word: "えいえん" }, { meaning: "아니요", word: "いいえ" }, //여기에 추가되었습니다!
+    { meaning: "차 (티)", word: "おちゃ" }, { meaning: "야구", word: "やきゅう" }, 
+    { meaning: "취미", word: "しゅみ" }, { meaning: "사전", word: "じしょ" }, 
+    { meaning: "의사", word: "いしゃ" }, { meaning: "요리", word: "りょうり" }, 
+    { meaning: "중국", word: "ちゅうごく" }, { meaning: "사진", word: "しゃしん" }
   ];
 
   let currentWord = {};
@@ -139,7 +140,7 @@
   }
 
   function handleTouchStart(e) {
-    e.preventDefault(); // 화면 스크롤 방지
+    e.preventDefault();
     const touch = e.touches[0];
     const mouseEvent = new MouseEvent("mousedown", {
       clientX: touch.clientX, clientY: touch.clientY
